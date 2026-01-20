@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SeSeed - Inventory Management</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="logo-section">
+            <div class="logo-icon">🌱</div>
+            <div><h1>SeSeed</h1><span>Supplier Portal</span></div>
+        </div>
+        <nav>
+            <a href="{{ url_for('dashboard') }}" class="nav-item"><i class="fas fa-th-large"></i> Dashboard</a>
+            <a href="{{ url_for('inventory') }}" class="nav-item active"><i class="fas fa-box"></i> Inventory</a>
+            <a href="#" class="nav-item"><i class="fas fa-file-alt"></i> Orders</a>
+            <a href="#" class="nav-item"><i class="fas fa-user"></i> Profile</a>
+        </nav>
+        <div class="nav-right">
+            <button class="lang-btn"><i class="fas fa-globe"></i> EN</button>
+            <a href="#" class="logout-btn">Logout</a>
+        </div>
+    </header>
+
+    <main class="content">
+        <section class="welcome">
+            <h2>Inventory Management</h2>
+            <p>Manage your seed products directly in the database.</p>
+        </section>
+
+        <div class="inventory-controls card">
+            <div class="search-wrapper">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInput" placeholder="Search seeds by name or type...">
+            </div>
+            <button class="btn-primary" onclick="openModal()"><i class="fas fa-plus"></i> Add New Seed</button>
+        </div>
+
+        <div class="card table-card">
+            <table class="inventory-table">
+                <thead>
+                    <tr>
+                        <th>Seed Name</th>
+                        <th>Category</th>
+                        <th>Stock Level</th>
+                        <th>Price (RM)</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="inventoryBody">
+                    {% for product in products %}
+                    <tr>
+                        <td class="seed-name"><strong>{{ product.name }}</strong></td>
+                        <td class="seed-type">{{ product.category }}</td>
+                        <td class="seed-stock">{{ product.stock }}</td>
+                        <td class="seed-price">{{ "%.2f"|format(product.price) }}</td>
+                        <td class="actions">
+                            <button class="btn-icon" onclick="openModal(true, '{{ product.id }}', '{{ product.name }}', '{{ product.category }}', '{{ product.price }}', '{{ product.stock }}')">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <a href="{{ url_for('delete_product', id=product.id) }}" class="btn-icon delete-btn" onclick="return confirm('Permanently delete this seed?')">
+                                <i class="fas fa-trash-alt"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <div class="modal-overlay" id="seedModal">
+        <div class="modal-container card">
+            <div class="modal-header">
+                <h3 id="modalTitle">Add New Seed</h3>
+                <button class="btn-icon" onclick="closeModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="seedForm" method="POST" action="{{ url_for('add_product') }}">
+                <div class="form-group">
+                    <label>Seed Name</label>
+                    <input type="text" name="name" id="modalName" required>
+                </div>
+                <div class="form-group">
+                    <label>Category</label>
+                    <input type="text" name="category" id="modalCategory" required>
+                </div>
+                <div class="form-group two-col">
+                    <div>
+                        <label>Price (RM)</label>
+                        <input type="number" step="0.01" name="price" id="modalPrice" required>
+                    </div>
+                    <div>
+                        <label>Initial Stock</label>
+                        <input type="number" name="stock" id="modalStock" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const modal = document.getElementById('seedModal');
+        const form = document.getElementById('seedForm');
+
+        function openModal(edit = false, id = '', name = '', cat = '', price = '', stock = '') {
+            modal.classList.add('active');
+            if (edit) {
+                document.getElementById('modalTitle').innerText = "Edit Seed Details";
+                form.action = "/edit_product/" + id;
+                document.getElementById('modalName').value = name;
+                document.getElementById('modalCategory').value = cat;
+                document.getElementById('modalPrice').value = price;
+                document.getElementById('modalStock').value = stock;
+            } else {
+                document.getElementById('modalTitle').innerText = "Add New Seed";
+                form.action = "{{ url_for('add_product') }}";
+                form.reset();
+            }
+        }
+
+        function closeModal() { modal.classList.remove('active'); }
+
+        // Search script
+        document.getElementById('searchInput').addEventListener('keyup', function() {
+            let filter = this.value.toLowerCase();
+            let rows = document.querySelectorAll('#inventoryBody tr');
+            rows.forEach(row => {
+                let text = row.querySelector('.seed-name').textContent.toLowerCase();
+                row.style.display = text.includes(filter) ? '' : 'none';
+            });
+        });
+    </script>
+</body>
+</html>
